@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>찍먹go 시안: 잃어버린 사과 찾기</title><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="game.css">
+<style>
+.roll{animation:roll 1.5s cubic-bezier(.25,.6,.4,1) backwards;transform-box:fill-box;transform-origin:center}@keyframes roll{from{transform:translateX(var(--f)) rotate(-420deg)}}
+.nod{animation:nod 2.6s ease-in-out infinite alternate}@keyframes nod{to{transform:translateY(-7px)}}
+.hop{animation:hop .5s var(--e) infinite alternate}@keyframes hop{to{transform:translateY(-16px)}}
+.zz{animation:zz 2.4s linear infinite}@keyframes zz{0%{opacity:0;transform:translate(0,14px)}40%{opacity:1}100%{opacity:0;transform:translate(14px,-18px)}}
+.wave{animation:bl .8s ease-in-out infinite alternate}
+.draw{stroke-dasharray:1;animation:draw 1.6s var(--e) backwards}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.wake{cursor:pointer}
+.ey{animation:ey 4.2s steps(1) infinite}.bk{animation:ey 4.2s steps(1) infinite reverse;opacity:0}@keyframes ey{0%,94%{opacity:1}95%,100%{opacity:0}}
+.bk{animation-name:bk;animation-direction:normal}@keyframes bk{0%,94%{opacity:0}95%,100%{opacity:1}}
+.dim{animation:dim 3s steps(1) infinite}@keyframes dim{0%,100%{opacity:.75}62%{opacity:.3}66%{opacity:.75}70%{opacity:.35}74%{opacity:.75}}
+.mote{animation:mote 7s linear infinite}@keyframes mote{0%{opacity:0;transform:translate(0,-10px)}30%{opacity:.8}100%{opacity:0;transform:translate(26px,90px)}}
+.fade{transition:opacity .5s}.gone{opacity:0}
+.knock{animation:knock .3s 2}@keyframes knock{30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}}
+.startle{animation:startle 1.5s var(--e)}@keyframes startle{0%{transform:scale(1.12,.8)}16%{transform:translateY(-66px) scale(.92,1.12)}34%{transform:translateY(0) scale(1.14,.84)}46%{transform:translateY(-16px) rotate(-4deg)}56%{transform:rotate(4deg)}66%{transform:rotate(-3deg)}76%{transform:rotate(2deg)}100%{transform:none}}
+.puff{animation:puff 1s ease-out both}@keyframes puff{to{transform:translate(var(--a),var(--b));opacity:0}}
+.a-bot{transform:translate(104px,364px);animation:abot 7.5s ease-in-out infinite}@keyframes abot{0%,54%{transform:translate(104px,364px)}66%{transform:translate(210px,292px) scale(.86)}78%{transform:translate(392px,292px) scale(.86)}90%,97%{transform:translate(470px,364px);opacity:1}99%{transform:translate(470px,364px);opacity:0}100%{transform:translate(104px,364px);opacity:0}}
+.a-see{animation:asee 7.5s infinite}@keyframes asee{0%,4%{opacity:0}9%,24%{opacity:.7}29%,100%{opacity:0}}
+.a-think{animation:athink 7.5s infinite}@keyframes athink{0%,28%{opacity:0}33%,50%{opacity:1}54%,100%{opacity:0}}
+.fill{transform-box:fill-box;transform-origin:0 50%;animation:fill 1s var(--e) backwards}@keyframes fill{from{transform:scaleX(0)}}.late{animation:late .4s backwards}@keyframes late{from{opacity:0}}
+.walk{transform:translate(236px,196px);animation:walk 9s ease-in-out infinite alternate}@keyframes walk{0%{transform:translate(110px,196px)}30%{transform:translate(236px,196px)}55%{transform:translate(330px,196px)}75%{transform:translate(330px,110px)}100%{transform:translate(420px,110px)}}
+canvas.move{touch-action:none;cursor:grab}canvas.move:active{cursor:grabbing}
+</style></head><body>
+<script src="robot-data.js"></script><script src="game.js"></script><script src="characters.js"></script><script src="game-play.js"></script>
+<script>{
+const {simulate,makeHouse,canPlace,causes,FIXED,ITEMS,DEFAULT_LAYOUT,APPLES,BATTERY,W,H,roomAt}=BOT;
+const LILAC="#d9cffa",STORE="#9d97c4",G=Game({color:LILAC,exit:"시안-체험해보기.html"});
+let design={},layout=structuredClone(DEFAULT_LAYOUT),fix=null,before={},tries=0;
+
+/* ---------- 글: 문구는 모두 여기와 STEP에 있다 ---------- */
+const WORD={
+ rate:TERM("인식률","AI가 “이건 사과야” 하고 확신하는 정도예요. 100%에 가까울수록 확신해요."),
+ limit:TERM("임계값","이 숫자를 넘어야 사과로 인정해요. 영어로는 threshold예요."),
+ device:TERM("온디바이스 AI","인터넷 서버에 묻지 않고, 로봇이나 휴대폰 같은 기기 안에서 바로 돌아가는 AI예요."),
+ path:TERM("길 찾기 알고리즘","어디로, 어떤 순서로 갈지 정해 둔 규칙이에요.")};
+const WHY={
+ free:"막힌 곳을 본 적이 없어서 가구도 길인 줄 알고 부딪혔어요.",blocked:"막힌 곳만 배워서 어디를 봐도 막혔다고 생각하고 제자리에서 돌았어요.",
+ low:"조금만 닮아도 통과시켜서 빨간 공과 토마토도 사과라고 생각했어요.",high:"어두운 침실에서는 90%를 넘지 못해서 진짜 사과도 사과가 아니라고 생각했어요.",
+ raw:"큰 AI를 그대로 돌려서 한 번 움직일 때마다 너무 오랫동안 생각했고 배터리가 먼저 떨어졌어요.",server:"침실에서 인터넷이 끊기자 로봇이 멈췄어요.",
+ wall:"벽만 따라다니느라 먼 길로 돌았고 벽에서 먼 사과는 지나쳐버렸어요.",wander:"가 본 곳을 기억하지 못해서 같은 길만 돌았어요."};
+const FAIL={battery:"배터리가 다 됐어요",bump:"쿵! 부딪혀서 멈췄어요",spin:"빙글빙글 돌기만 했어요",offline:"침실에서 멈췄어요",basket:"바구니가 꽉 찼어요",loop:"같은 길만 돌았어요",missed:"사과를 지나쳤어요"};
+/** 달리는 동안 로봇이 하는 말. 왼쪽은 규칙 코드가 내는 말의 앞부분 */
+const SAY=[["출발","시스템 정상. 출발!"],["지도에 없는","맵 데이터에 없는 지역 추가 중.."],["왼쪽 벽","왼쪽 벽 감지. 벽 따라 이동 중.."],["앞으로","전방 이상 없음. 직진 중.."],["앞이 막","전방 장애물 감지. 방향 전환 중.."],["사과를 찾","사과 신호 포착! 접근 중.."],["사과를 담","사과 확보. 바구니에 저장 완료!"],["쿵","쿵! 충돌 감지. 삐빅.."],["여기도","여기도 막힘.. 저기도 막힘.. 계산 불가.."],["어?","어? 방금 지나온 곳과 같은 장소.."],["인터넷","인터넷 오류… 서버의 응답 대기 중.."],["지도를 다","지도 완성. 그런데 사과가 부족함.."],["배터리","배터리 0%.. 절전 모드.."]];
+const say=t=>SAY.find(([k])=>t.startsWith(k))?.[1]??t;
+
+/* ---------- 로봇(정면). 얼굴은 15×7 LED, 두뇌에 따라 모습이 달라진다 ---------- */
+const LED={
+ on:["...............","..###.....###..","..###.....###..","..###.....###..","...............",".....#...#.....","......###......"],
+ blink:["...............","...............","...............","..###.....###..","...............",".....#...#.....","......###......"],
+ joy:["...............","...#.......#...","..#.#.....#.#..",".#...#...#...#.","...............","....#.....#....",".....#####....."],
+ sad:["..#.#.....#.#..","...#.......#...","..#.#.....#.#..","...............","......###......",".....#...#.....","..............."],
+ wow:["..###.....###..",".#...#...#...#.",".#...#...#...#.","..###.....###..","......###......","......#.#......","......###......"],
+ off:["...............","...............","...............","..###.....###..","...............","...............","..............."]};
+const COLOR={sad:"#ff8f6b",off:"#6f6c9c",wow:"#7fe3ff"};
+const led=(rows,c,cls="")=>{let on="",no="";rows.forEach((r,y)=>[...r].forEach((k,x)=>{const d=`M${x*7.2-53.4} ${y*7.4-192.2}h5.4v5.4h-5.4z`;k=="#"?on+=d:no+=d}));return `<g class="${cls}"><path d="${no}" fill="#2f2e56"/><path d="${on}" fill="${c}"/></g>`};
+const face=f=>`<rect x="-80" y="-216" width="160" height="98" rx="36" fill="#fff" ${S()}/><rect x="-62" y="-200" width="124" height="66" rx="20" fill="${I}"/>`+(f=="on"?led(LED.on,"#ffcf33","ey")+led(LED.blink,"#ffcf33","bk"):led(LED[f],COLOR[f]??"#ffcf33",f=="off"?"dim":""));
+function bot(f="on",brain,load=0){
+  const top=brain=="raw"?`<g class="pop"><rect x="-64" y="-298" width="128" height="80" rx="14" fill="${I}" ${S()}/><path d="M-40-278h80M-40-258h80M-40-238h50" stroke="#8b8ab0" stroke-width="7" stroke-linecap="round"/></g>`
+    :`<path d="M0-216v-24" ${S()}/><circle cx="0" cy="-248" r="10" fill="${f=="off"?"#8b87ad":"#ff8f6b"}" ${S()}/>${brain=="server"?`<g class="wave" ${S(5)}><path d="M20-262q8 14 0 28M36-272q15 24 0 48M-20-262q-8 14 0 28M-36-272q-15 24 0 48"/></g>`:""}`;
+  return `<rect x="-94" y="-64" width="34" height="64" rx="15" fill="${I}"/><rect x="60" y="-64" width="34" height="64" rx="15" fill="${I}"/><rect x="-13" y="-120" width="26" height="24" fill="#fff" ${S()}/>${Array.from({length:load},(_,i)=>APPLE(-48+i*24,-112-(i%2)*8,.72)).join("")}<rect x="-68" y="-100" width="136" height="86" rx="26" fill="#ffcf33" ${S()}/>
+<rect x="-26" y="-78" width="52" height="42" rx="11" fill="${brain=="optimized"?"#43c593":"#fff"}" ${S(5)}/>${brain=="optimized"?`<path class="pop" d="M4-72l-14 18h10l-4 12 14-18H0z" fill="#fff"/>`:""}${load?`<g transform="translate(0 -24)">${face(f)}</g>`:face(f)+top}`;
+}
+const shadow=(x,y,r)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.13}" fill="${I}" opacity=".12"/>`;
+
+/* ---------- 카드와 생각 풍선에 넣는 그림(120×90) ---------- */
+const photo=(x,c)=>`<rect x="14" y="8" width="92" height="74" rx="12" fill="${c}" ${S(5)}/>${x}`;
+const free=photo(`<path d="M42 79L54 40h12l12 39z" fill="#fff"/><path d="M60 72V52M53 58l7-8 7 8" ${S(4.5)}/>`,"#b4ecd6"),block=photo(`<path d="M42 79L54 40h12l12 39z" fill="#fff"/><rect x="34" y="42" width="52" height="30" rx="7" fill="#ff8f6b" ${S(5)}/><path d="M34 56h52M60 42v14" ${S(4)}/>`,"#ffe07a");
+const gauge=(n,c)=>`<path d="M18 74a42 42 0 0 1 84 0" stroke="#e4e2f3" stroke-width="15" stroke-linecap="round"/><path d="M18 74a42 42 0 0 1 84 0" pathLength="100" stroke="${c}" stroke-width="15" stroke-linecap="round" stroke-dasharray="${n} 200"/>${APPLE(60,64,.85)}`;
+const chip=`<path d="M46 14v10M60 14v10M74 14v10M46 66v10M60 66v10M74 66v10M29 31h10M29 45h10M29 59h10M81 31h10M81 45h10M81 59h10" ${S(5)}/><rect x="38" y="23" width="44" height="44" rx="10" fill="#43c593" ${S(5)}/><path d="M64 30L50 48h9l-3 12 14-17h-9z" fill="#fff"/>`;
+const block2=`<rect x="16" y="8" width="88" height="74" rx="13" fill="${I}"/><path d="M34 28h52M34 45h52M34 62h32" stroke="#a9a6cc" stroke-width="7" stroke-linecap="round"/>`;
+const cloud=`<path d="M34 56a19 19 0 0 1-1-38 28 28 0 0 1 53-3 21 21 0 0 1 4 41z" fill="#bcdcff" ${S(5)}/><path d="M50 66v16M44 76l6 7 6-7M72 83V67M66 73l6-7 6 7" ${S(4.5)}/>`;
+const room=x=>`<rect x="14" y="8" width="92" height="74" rx="12" fill="#fff" ${S(5)}/>${x}<circle cx="30" cy="66" r="6.5" fill="#ffcf33" ${S(4)}/>`,line=(d,c="#7b5fe0")=>`<path class="draw" pathLength="1" d="${d}" stroke="${c}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+const wander=room(line("M36 62L58 26 74 62 88 32 52 40")),wall=room(line("M30 58V24H90V67H42")),map=room(`<path d="M44 11v68M75 11v68M17 45h86" stroke="#d9cffa" stroke-width="4"/>${line("M36 62L58 60 60 30 90 26")}<path d="M84 20l12 12M96 20L84 32" stroke="#ff5a4d" stroke-width="5" stroke-linecap="round"/>`);
+const both=`<g transform="translate(-4 -2) scale(.72) rotate(-5 60 45)">${free}</g><g transform="translate(40 22) scale(.72) rotate(5 60 45)">${block}</g>`;
+const STEP={
+ data:{q:"어떤 경우에 길을 저장할까요?",hint:"필요 없어 보이는 정보도 때론 필요할 수도 있어요.",cards:[["free","빈 길만",free],["blocked","막힌 곳만",block],["both","둘 다",both]]},
+ detect:{q:`${WORD.limit}을 얼마로 잡아야 할까요?`,hint:"너무 낮으면 사과가 아닌 것도 사과라고 생각하고, 너무 높으면 진짜도 가짜로 생각해요. 침실의 사과는 어두워서 판단하기 어려울 수 있어요.",cards:[["low","30%만 넘으면",gauge(30,"#ffcf33")],["mid","60%가 넘으면",gauge(60,"#ffcf33")],["high","90%가 넘어야",gauge(90,"#ffcf33")]]},
+ brain:{q:"AI를 어디에 둘까요?",sub:`먼저 알아 두기: ${WORD.device}`,hint:"원본 모델은 너무 무겁고, 인터넷 연결은 딜레이가 커요.",cards:[["optimized","가벼운 모델을 로봇 안에 넣기",chip],["raw","원래 모델 그대로 로봇 안에 넣기",block2],["server","인터넷 서버에 있는 모델 쓰기",cloud]]},
+ explore:{q:"집 안을 탐색할 땐 어떤 방식이 좋을까요?",hint:"어디를 가 봤는지 기록하면 빠뜨리는 곳이 없어요.",cards:[["wall","왼쪽 벽을 짚으면서",wall],["wander","만나는 벽마다 짚어가며",wander],["map","가는 길마다 지도를 그리면서",map]]}};
+const ids=Object.keys(STEP);
+
+/* 고른 것이 로봇 옆에 바로 나타난다 */
+const bubble=x=>`<g class="pop"><circle cx="292" cy="196" r="8" fill="#fff"/><circle cx="314" cy="174" r="13" fill="#fff"/><rect x="318" y="28" width="222" height="164" rx="40" fill="#fff"/><g transform="translate(339 41) scale(1.5)">${x}</g></g>`;
+const BALL=(x,y)=>`<g transform="translate(${x} ${y})"><circle r="22" fill="#ff5a4d" ${S(5)}/><path d="M-13-17q14 17 0 34M13-17q-14 17 0 34" stroke="#fff" stroke-width="4.5"/></g>`,TOM=(x,y)=>`<g transform="translate(${x} ${y})"><ellipse rx="25" ry="21" fill="#ff7a45" ${S(5)}/><path d="M0-17l-12-5M0-17l12-5M0-17v-10" stroke="#2f9e72" stroke-width="6" stroke-linecap="round"/></g>`;
+const see=v=>{const lim={low:30,mid:60,high:90}[v];return [[284,99,APPLE(284,302,1.12)],[395,52,BALL(395,302)],[506,56,TOM(506,303)]].map(([x,p,g],i)=>`<g class="pop" style="animation-delay:${i*.14}s">${g}${p>=lim?`<rect x="${x-39}" y="258" width="78" height="82" rx="14" ${S(5)}/><rect x="${x-53}" y="218" width="106" height="33" rx="11" fill="${I}"/><text x="${x}" y="241" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">앗 사과예요!</text>`:""}<text x="${x}" y="368" text-anchor="middle" fill="${I}" font-size="19" font-weight="700">${p}%</text></g>`).join("")};
+const PROP={data:v=>bubble(STEP.data.cards.find(c=>c[0]==v)[2]),detect:see,explore:v=>bubble(STEP.explore.cards.find(c=>c[0]==v)[2]),
+ brain:v=>v=="server"?`<g class="pop"><g transform="translate(330 20) scale(1.6)"><path d="M34 56a19 19 0 0 1-1-38 28 28 0 0 1 53-3 21 21 0 0 1 4 41z" fill="#fff" ${S(4)}/></g><path class="wave" d="M330 118l-90 26" ${S(5)} stroke-dasharray="1 15"/></g>`:""};
+
+function choose(i){
+  const id=ids[i],st=STEP[id];let v=null;
+  G.color(LILAC);G.pips(ids.length,i);
+  const m=G.show({q:st.q,sub:st.sub,hint:st.hint,cards:st.cards.map(([v,name,a])=>({v,name,art:svg(120,90,a),note:before[id]==v?"아까 골랐어요":""})),
+    art:svg(560,400,`<g id="b" class="mv" style="transform:translate(280px,364px)">${shadow(0,2,104)}<g id="look" class="nod">${bot("on",design.brain)}</g></g><g id="p"></g>`)});
+  m.querySelectorAll(".cards button").forEach(b=>b.onclick=()=>{
+    if(v==b.dataset.v)return;const first=!v;v=design[id]=b.dataset.v;
+    m.querySelectorAll(".cards button").forEach(o=>o.setAttribute("aria-pressed",o==b));
+    $("#b",m).style.transform=`translate(${id=="brain"&&v!="server"?280:id=="detect"?112:150}px,364px)`;$("#look",m).innerHTML=bot("on",design.brain);$("#p",m).innerHTML=PROP[id](v);
+    if(first){$(".act",m).innerHTML=`<button class="b k go">${fix?"다시 출발하기":i<3?"다음":"완성!"}</button>`;$(".act button",m).onclick=()=>fix?(fix=null,house()):i==0?aboutRate():i==2?aboutPath():i<3?choose(i+1):house()}
+  });
+}
+
+/* ---------- 이야기: 글은 한 줄, 그림이 말한다 ---------- */
+const NEXT=`<button class="b k">다음</button>`;
+function title(){
+  G.color(LILAC);G.pips(0);const m=G.show({q:"잃어버린 사과 찾기",big:1,art:svg(560,400,`${shadow(280,366,180)}${PUT(280,364,1.12,bot("joy"),"nod")}${APPLE(120,340,1.3)}${APPLE(440,340,1.3)}${APPLE(76,350,1)}`),act:`<button class="b k">시작하기</button>`});
+  $(".act button",m).onclick=spill}
+function spill(){
+  G.color("#ffe07a");const m=G.show({q:"앗, 사과가 굴러갔어요!",art:svg(560,400,`${shadow(120,366,86)}<g transform="translate(-2 134)">${sangenie("oops")}</g><g transform="translate(214 264) rotate(82 40 50)"><path d="M4 8L-4 104h88L76 8z" fill="#ff8f6b" ${S()}/><ellipse cx="40" cy="8" rx="37" ry="13" fill="${I}" ${S()}/><path d="M18 66h44M18 82h28" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g>${[[330,340,1.2],[388,346,1],[440,336,1.3],[498,346,1.05],[540,338,1.1]].map(([x,y,k],i)=>`<g class="roll" style="--f:${250-x}px;animation-delay:${i*.13}s">${APPLE(x,y,k)}</g>`).join("")}`),act:NEXT});
+  $(".act button",m).onclick=sleep}
+/* 먼지 쌓인 창고에서 화들짝 깨어난다 */
+const DUST=`<g fill="#d6d3e6" ${S(4)}><path d="M-74-196q4-26 34-24 12-12 30-3 18-9 32 3 26-3 40 8 14 6 12 18-12 9-22 1-14 9-26 0-16 10-30 0-14 10-28 0-14 9-24 1-10 5-18-4z"/><path d="M-66-88q0-16 20-15 12-6 24 0 12-6 22 0 16-5 28 1 24-3 36 12-8 9-20 3-12 7-24 0-14 8-26 0-12 7-24 0-16 8-36-1z"/></g>`;
+const BOX=(x,y,w,h,c="#d9a874")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c}" ${S()}/><path d="M${x+w/2-9} ${y}v${h*.42}h18V${y}" fill="#f3dfb8" ${S(4)}/>`;
+const WEB=(x,y,m)=>`<g transform="translate(${x} ${y}) scale(${m} 1)" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"><path d="M0 0l112 14M0 0l84 62M0 0l18 104M44 6q-4 16-12 24-10 8-24 12M78 10q-6 30-22 42-18 14-42 18"/></g>`;
+const MOTE=[[70,130],[196,70],[420,90],[500,190],[92,226],[360,46]].map(([x,y],i)=>`<circle class="mote d${i%4}" cx="${x}" cy="${y}" r="${3+i%3}" fill="#fff"/>`).join("");
+function sleep(){
+  G.color(STORE);const m=G.show({q:"로봇을 깨워 볼까요?",sub:"창고에서 아주 오랫동안 잠들어 있었어요.",art:svg(560,400,`<g id="store" class="fade">${WEB(6,6,1)}${WEB(554,6,-1)}${BOX(14,268,112,96)}${BOX(34,192,76,76,"#c99663")}${BOX(436,250,112,114,"#c99663")}${MOTE}</g>${shadow(280,366,110)}<g class="wake">${PUT(280,364,1.1,`<g id="look">${bot("off")}<g id="dust">${DUST}</g></g>`)}</g><g id="fx"></g>`),act:`<button class="b k">톡톡 깨우기</button>`});
+  const btn=$(".act button",m),look=$("#look",m),go=()=>{if(btn.disabled)return;btn.disabled=true;look.setAttribute("class","knock");
+    setTimeout(()=>{G.color(LILAC);$("#store",m).classList.add("gone");look.innerHTML=bot("wow");look.setAttribute("class","startle");
+      $("#fx",m).innerHTML=[[190,150,-70,-50],[372,150,70,-54],[160,250,-86,10],[400,250,84,8],[230,96,-34,-74],[330,96,36,-76]].map(([x,y,a,b])=>`<circle class="puff" style="--a:${a}px;--b:${b}px" cx="${x}" cy="${y}" r="17" fill="#fff"/>`).join("")+`<path class="pop" d="M424 60l-10 44M468 82l-34 34M482 128l-42 10" ${S(8)}/>`},620);
+    setTimeout(()=>{look.innerHTML=bot("joy");look.setAttribute("class","nod");$("#fx",m).innerHTML="";$("h1",m).textContent="안녕하세요 세상이여!";$(".sub",m).textContent="";$("h1",m).focus({preventScroll:true});$(".act",m).innerHTML=NEXT;$(".act button",m).onclick=about},2300)};
+  btn.onclick=go;$(".wake",m).onclick=go}
+
+/* ---------- 움직이는 설명 ---------- */
+/* 자율주행: 보고, 생각하고, 움직인다 */
+function about(){
+  G.pips(0);const m=G.show({q:"자율주행 로봇은 이렇게 움직여요",art:svg(560,400,`${shadow(300,366,230)}<g class="a-bot"><g transform="scale(.82)">${bot("on")}</g></g><path class="a-see" d="M150 214L262 268V356L150 226z" fill="#fff" opacity=".65"/>${BOX(262,268,88,88,"#ff8f6b")}<g class="a-think"><circle cx="164" cy="130" r="7" fill="#fff"/><circle cx="182" cy="112" r="11" fill="#fff"/><rect x="190" y="6" width="196" height="102" rx="34" fill="#fff"/><g transform="translate(226 30) scale(.62)">${BOX(0,14,66,66,"#ff8f6b")}</g><path d="M288 80q4-44 40-44M314 22l16 14-16 16" ${S(7)}/></g>`),
+    below:HOW(["카메라로 보고","AI가 생각하고","바퀴로 움직여요"]),act:NEXT});
+  $(".act button",m).onclick=()=>choose(0)}
+/* 인식률과 임계값 */
+function aboutRate(){
+  G.pips(4,1);const row=(y,g,p,ok,c,d)=>`${g}<rect x="118" y="${y-19}" width="310" height="38" rx="19" fill="#fff"/><rect class="fill" style="animation-delay:${d}s" x="118" y="${y-19}" width="${310*p/100}" height="38" rx="19" fill="${c}"/><text class="late" style="animation-delay:${d+.9}s" x="${p>50?136:172}" y="${y+7}" fill="${I}" font-size="20" font-weight="750">${p}%</text><g class="late" style="animation-delay:${d+1.2}s"><circle cx="478" cy="${y}" r="27" fill="${ok?"#43c593":"#ff8f6b"}" ${S(5)}/><path d="${ok?`M465 ${y+1}l9 10 17-20`:`M468 ${y-10}l20 20M488 ${y-10}l-20 20`}" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  const banana=`<path d="M34 262c4 38 40 50 62 30-20 0-38-14-44-36z" fill="#ffcf33" ${S(5)}/><path d="M52 256l-4-10-14 4v12" fill="#ffcf33" ${S(5)}/>`;
+  const m=G.show({q:"사과와 얼마나 닮았을까요?",sub:`닮은 정도가 ${WORD.rate}, 사과로 인정하는 기준이 ${WORD.limit}이에요.`,art:svg(560,400,`${row(150,APPLE(62,146,1.5),95,1,"#ffcf33",.3)}${row(276,banana,12,0,"#ffcf33",1.5)}<path d="M320 86v240" ${S(5)} stroke-dasharray="2 12"/><rect x="274" y="44" width="92" height="38" rx="12" fill="${I}"/><text x="320" y="70" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">임계값</text>`),act:NEXT});
+  $(".act button",m).onclick=()=>choose(1)}
+/* 처음 보는 집: 지나간 곳만 밝아진다 */
+function aboutPath(){
+  G.pips(4,3);const plan=`<rect x="70" y="50" width="420" height="300" rx="20" fill="#fff8e2" ${S()}/><path d="M280 50v110M280 236v114M280 200h0M370 200h120" ${S()}/><rect x="110" y="86" width="96" height="46" rx="12" fill="#ff8f6b" ${S(5)}/><rect x="120" y="246" width="70" height="70" rx="12" fill="#ffcf33" ${S(5)}/><rect x="404" y="248" width="62" height="78" rx="12" fill="#b7a5f5" ${S(5)}/>${APPLE(446,104,.9)}${APPLE(328,316,.9)}`;
+  const m=G.show({q:"로봇은 집 안을 처음 봐요",sub:`어디로 갈지 정하는 규칙이 ${WORD.path}이에요.`,art:svg(560,400,`<defs><mask id="k"><rect width="560" height="400" fill="#fff"/><circle class="walk" r="62" fill="#000"/></mask></defs>${plan}<rect x="67" y="47" width="426" height="306" rx="22" fill="${I}" opacity=".88" mask="url(#k)"/><g fill="#8f8bbd" font-size="40" font-weight="800"><text class="bl" x="140" y="180">?</text><text class="bl d2" x="420" y="180">?</text><text class="bl d3" x="330" y="286">?</text></g><g class="walk"><g transform="translate(0 26) scale(.26)">${bot("on")}</g></g>`),act:NEXT});
+  $(".act button",m).onclick=()=>choose(3)}
+
+/* ---------- 집: 같은 두께의 선으로 그린 비스듬한 그림 ---------- */
+const TW=35,TH=17.5,OX=390,OY=96,CW=920,CH=570,P=(x,y,z=0)=>[OX+(x-y)*TW,OY+(x+y)*TH-z];
+function poly(c,ps,f,w=2.6){c.beginPath();ps.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();if(f){c.fillStyle=f;c.fill()}if(w){c.lineWidth=w;c.strokeStyle=I;c.stroke()}}
+function box(c,x,y,w,d,z,h,top,side,w2){const t=z+h;poly(c,[P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,t),P(x,y+d,t)],side,w2);poly(c,[P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,t),P(x+w,y,t)],side,w2);poly(c,[P(x,y,t),P(x+w,y,t),P(x+w,y+d,t),P(x,y+d,t)],top,w2)}
+const LOOK={
+ wall:(c,x,y,w,h)=>box(c,x+.2*(w<2&&h>1),y+.2*(h<2&&w>1),w-.4*(w<2&&h>1),h-.4*(h<2&&w>1),0,24,"#fff","#efeafd"),
+ fridge:(c,x,y)=>box(c,x+.1,y+.1,.8,.8,0,58,"#fff","#dfeaf5"),
+ counter:(c,x,y,w)=>box(c,x,y+.08,w,.8,0,26,"#fff","#bcdcff"),
+ bed:(c,x,y,w,h)=>{box(c,x+.06,y+.06,w-.12,h-.12,0,14,"#fff","#fff");box(c,x+.8,y+.06,w-.86,h-.12,14,5,"#b7a5f5","#9b86e6");box(c,x+.2,y+.3,.42,h-.6,14,5,"#ffe07a","#ffcf33")},
+ sofa:(c,x,y,w)=>{box(c,x+.06,y+.06,w-.12,.3,0,32,"#ff8f6b","#f27650");box(c,x+.06,y+.36,w-.12,.56,0,16,"#ffad92","#f27650")},
+ table:(c,x,y,w,h)=>{for(const[i,j]of[[.2,h-.4],[w-.4,.2],[w-.4,h-.4]])box(c,x+i,y+j,.2,.2,0,24,"#fff","#fff",2);box(c,x+.1,y+.1,w-.2,h-.2,24,6,"#ffe07a","#ffcf33")},
+ shelf:(c,x,y,w,h)=>{box(c,x+.1,y+.06,.76,h-.12,0,54,"#fff","#b4ecd6");for(const z of[18,36])poly(c,[P(x+.86,y+.06,z),P(x+.86,y+h-.06,z)],0)},
+ plant:(c,x,y)=>{box(c,x+.3,y+.3,.4,.4,0,14,"#fff","#ff8f6b");const[a,b]=P(x+.5,y+.5,34);c.beginPath();for(const[i,j,r]of[[-9,4,11],[10,3,11],[0,-9,13]]){c.moveTo(a+i+r,b+j);c.arc(a+i,b+j,r,0,7)}c.lineWidth=5;c.strokeStyle=I;c.stroke();c.fillStyle="#43c593";c.fill()}};
+function fruit(c,k,a,b,r=9){c.lineWidth=2.6;c.strokeStyle=I;c.fillStyle=k=="tomato"?"#ff7a45":"#ff5a4d";c.beginPath();c.ellipse(a,b,k=="tomato"?r*1.15:r,r,0,0,7);c.fill();c.stroke();c.lineWidth=2.6;
+  if(k=="ball"){c.strokeStyle="#fff";c.beginPath();c.arc(a-r*1.1,b,r,-.8,.8);c.moveTo(a+r*.4,b-r*.7);c.arc(a+r*1.1,b,r,Math.PI+.8,Math.PI-.8,true);c.stroke()}
+  else{c.strokeStyle="#2f9e72";c.beginPath();c.moveTo(a-(k=="tomato"?5:0),b-r-1);c.lineTo(a+6,b-r-5);c.stroke()}}
+function mini(c,s,now){const[a,b]=P(s.x,s.y),dx=Math.cos(s.angle)-Math.sin(s.angle),dy=(Math.cos(s.angle)+Math.sin(s.angle)),bob=calm?0:Math.sin(now/160)*1.2,R=(x,y,w,h,r,f)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=f;c.fill();c.lineWidth=2.8;c.strokeStyle=I;c.stroke()};
+  c.fillStyle="rgba(28,27,58,.16)";c.beginPath();c.ellipse(a,b+2,23,9,0,0,7);c.fill();
+  R(a-20,b-14,8,14,4,I);R(a+12,b-14,8,14,4,I);R(a-15,b-22,30,18,7,"#ffcf33");
+  for(let i=0;i<s.load;i++)fruit(c,"apple",a-12+i*6,b-23-(i%2)*3,5);
+  const y=b-52+bob-(s.load?4:0);R(a-20,y,40,28,11,"#fff");
+  if(dy>-.35){const f=Math.max(-5,Math.min(5,dx*4));c.beginPath();c.roundRect(a-14+f,y+6,28,16,7);c.fillStyle=I;c.fill();c.fillStyle="#ffcf33";for(const e of[-6,6]){c.fillRect(a+f+e+dx*1.5-2.6,y+11,5.2,6)}}
+  if(s.brain=="raw")R(a-15,y-18,30,17,4,I);else{c.beginPath();c.moveTo(a,y);c.lineTo(a,y-8);c.stroke();c.beginPath();c.arc(a,y-10,3.6,0,7);c.fillStyle="#ff8f6b";c.fill();c.stroke()}}
+const hue=(x,y)=>({living:"#fff8e2",kitchen:"#eaf5ff",bedroom:"#8d84b8"})[roomAt(x,y)];
+function paint(c,s,now){
+  c.clearRect(0,0,CW,CH);box(c,-.2,-.2,W+.4,H+.4,-16,16,"#fff","#b7a5f5",3);
+  for(const[x,y,w,h]of[[0,0,8.5,H],[8.5,0,W-8.5,5.5],[8.5,5.5,W-8.5,H-5.5]])poly(c,[P(x,y),P(x+w,y),P(x+w,y+h),P(x,y+h)],hue(Math.floor(x+.6),Math.floor(y+.6)),0);
+  const tile=(i,f)=>{const x=i%W,y=i/W|0;poly(c,[P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],f,0)};
+  s.map?.forEach(i=>tile(i,"rgba(67,197,147,.26)"));s.view?.forEach(i=>tile(i,"rgba(255,207,51,.6)"));
+  if(s.trail?.length>1){c.beginPath();s.trail.forEach(([x,y],i)=>i?c.lineTo(...P(x+.5,y+.5)):c.moveTo(...P(x+.5,y+.5)));c.setLineDash([1,9]);c.lineCap="round";c.lineWidth=4;c.strokeStyle="rgba(28,27,58,.35)";c.stroke();c.setLineDash([])}
+  if(s.sel)for(const f of ITEMS){const p=layout[f.id],a=.12;poly(c,[P(p.x-a,p.y-a),P(p.x+f.w+a,p.y-a),P(p.x+f.w+a,p.y+f.h+a),P(p.x-a,p.y+f.h+a)],f.id==s.sel?"#ffcf33":"rgba(183,165,245,.55)",f.id==s.sel?3:0)}
+  // 뒤에 있는 것부터 그린다
+  const o=[...FIXED.map(f=>({x:f.x,y:f.y,X:f.x+f.w,Y:f.y+f.h,d:()=>LOOK[f.kind](c,f.x,f.y,f.w,f.h)})),...ITEMS.map(f=>{const p=layout[f.id];return{x:p.x,y:p.y,X:p.x+f.w,Y:p.y+f.h,d:()=>LOOK[f.id](c,p.x,p.y,f.w,f.h)}}),
+    ...s.things.flatMap((t,i)=>s.taken.has(i)?[]:[{x:t.x+.3,y:t.y+.3,X:t.x+.7,Y:t.y+.7,d:()=>{const[a,b]=P(t.x+.5,t.y+.5);c.fillStyle="rgba(28,27,58,.16)";c.beginPath();c.ellipse(a,b+3,11,5,0,0,7);c.fill();fruit(c,t.kind,a,b-5)}}]),
+    {x:s.x-.25,y:s.y-.25,X:s.x+.25,Y:s.y+.25,d:()=>mini(c,s,now)}];
+  const back=(a,b)=>(a.X<=b.x+.01||a.Y<=b.y+.01)&&!(b.X<=a.x+.01||b.Y<=a.y+.01),done=new Set();
+  while(done.size<o.length){const n=o.find(a=>!done.has(a)&&!o.some(b=>b!=a&&!done.has(b)&&back(b,a)))??o.find(a=>!done.has(a));done.add(n);n.d()}
+}
+let stop=()=>{};
+function canvas(m,get){const v=$("canvas",m),k=Math.min(2,devicePixelRatio||1)*1.5;v.width=CW*k;v.height=CH*k;const c=v.getContext("2d");c.setTransform(k,0,0,k,0,0);c.lineJoin="round";let on=true;const f=t=>{if(!on||!v.isConnected)return;paint(c,get(t),t);requestAnimationFrame(f)};requestAnimationFrame(f);stop=()=>on=false}
+const CAN=t=>`<canvas role="img" aria-label="${t}"></canvas>`,still=()=>({x:.5,y:.5,angle:0,load:0,brain:design.brain,things:makeHouse(layout).things,taken:new Set});
+
+function house(){
+  stop();G.color(LILAC);G.pips(0);
+  const m=G.show({q:"사과 다섯 개를 찾아보기",art:CAN("비스듬히 내려다본 집. 거실, 주방, 어두운 침실에 사과가 흩어져 있어요."),act:`<button class="b" id="mix">가구 움직이기</button><button class="b k">출발!</button>`});
+  let s=still();canvas(m,()=>s);$("#mix",m).onclick=move;$(".k",m).onclick=drive}
+/** 가구를 끌거나, 방향키로 옮긴다 */
+function move(){
+  stop();const m=G.show({q:"가구를 끌어서 옮겨 보세요",art:CAN("가구를 옮기는 집. 스페이스로 가구를 고르고 방향키로 옮겨요."),act:`<span class="sr" role="status"></span><button class="b k">다 옮겼어요</button>`});
+  const v=$("canvas",m);v.className="move";v.tabIndex=0;let sel="sofa",grab=null,s={...still(),sel};canvas(m,()=>s);
+  const name=()=>ITEMS.find(f=>f.id==sel).name+(sel=="sofa"?"를":"을"),tell=t=>$(".act .sr",m).textContent=t,pick=id=>{sel=id;s={...s,sel}};
+  const put=(x,y)=>{if((x!=layout[sel].x||y!=layout[sel].y)&&canPlace(layout,sel,x,y)){layout={...layout,[sel]:{x,y}};s={...still(),sel};return true}};
+  const at=(e,z=0)=>{const r=v.getBoundingClientRect(),k=Math.min(r.width/CW,r.height/CH),a=((e.clientX-r.left-(r.width-CW*k)/2)/k-OX)/TW,b=((e.clientY-r.top-(r.height-CH*k)/2)/k+z-OY)/TH;return[(a+b)/2,(b-a)/2]};
+  // 키가 큰 가구는 윗부분을 눌러도 잡힌다
+  v.onpointerdown=e=>{for(const z of[0,14,28,42]){const[x,y]=at(e,z),f=ITEMS.find(f=>{const p=layout[f.id];return x>=p.x-.15&&y>=p.y-.15&&x<=p.x+f.w+.15&&y<=p.y+f.h+.15});if(f){pick(f.id);grab=[x-layout[f.id].x,y-layout[f.id].y,z];v.setPointerCapture(e.pointerId);break}}};
+  v.onpointermove=e=>{if(!grab)return;const[x,y]=at(e,grab[2]);put(Math.round(x-grab[0]),Math.round(y-grab[1]))};v.onpointerup=v.onpointercancel=()=>grab=null;
+  v.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(e.key==" "){e.preventDefault();pick(ITEMS[(ITEMS.findIndex(f=>f.id==sel)+1)%ITEMS.length].id);tell(name()+" 골랐어요")}
+    else if(d){e.preventDefault();for(let n=1;n<W;n++)if(put(layout[sel].x+d[0]*n,layout[sel].y+d[1]*n))return tell(name()+" 옮겼어요");tell("그쪽으로는 옮길 수 없어요")}};
+  $(".k",m).onclick=house}
+function drive(){
+  tries++;stop();const h=makeHouse(layout),run=simulate(h,design),F=run.frames,last=F.length-1;let at=0,i=-1,prev=0,sp=1,over=false,s=still();const seen=new Set,trail=[];
+  const m=G.show({q:"<span class='sr'>로봇이 사과를 찾는 중이에요</span>",art:CAN("로봇이 집 안을 돌아다니며 사과를 찾고 있어요."),act:`<span class="say" role="status"></span><button class="b" aria-pressed="false">3배 빠르게</button>`});
+  $(".act .b",m).onclick=e=>{sp=sp>1?1:3;e.currentTarget.setAttribute("aria-pressed",sp>1);e.currentTarget.textContent=sp>1?"원래 빠르기로":"3배 빠르게"};
+  const step=()=>{const f=F[i];trail.push([f.x,f.y]);if(design.explore=="map")f.view.forEach(v=>seen.add(v));
+    const n=f.taken.filter(t=>h.things[t].kind=="apple").length,b=Math.max(0,Math.round(f.battery/BATTERY*100));
+    G.top(Array.from({length:APPLES},(_,k)=>`<svg class="${k<n?"":"off"}" viewBox="-30 -34 60 60" fill="none" aria-hidden="true">${APPLE(0,0)}</svg>`).join("")+`<span class="sr">사과 ${APPLES}개 중 ${n}개</span>`);
+    G.right(`<span class="bat"><i><u class="${b>30?"":"low"}" style="width:${b}%"></u></i><span class="sr">배터리 ${b}%</span></span>`);
+    const t=say(f.say);if($(".say",m).textContent!=t)$(".say",m).textContent=t};
+  canvas(m,t=>{const dt=prev?Math.min(100,t-prev):0;prev=t;at=Math.min(last,at+dt/(design.brain=="raw"?560:230)*sp);const j=at|0;while(i<j){i++;step()}
+    const a=F[i],b=F[Math.min(last,i+1)],k=calm?0:at-i,mix=(p,q)=>p+(q-p)*k,ang=mix(a.turn,b.turn)*Math.PI/2,push=b.bump&&i<last?Math.sin(k*Math.PI)*.22:0;
+    if(i==last&&!over){over=true;setTimeout(()=>m.isConnected&&end(run,h),1300)}
+    return{x:mix(a.x,b.x)+.5+Math.cos(ang)*push,y:mix(a.y,b.y)+.5+Math.sin(ang)*push,angle:ang,load:a.taken.length,brain:design.brain,things:h.things,taken:new Set(a.taken),view:a.view,map:seen,trail}});
+}
+/** 멈춘 까닭과 바로 이어지는 부품. 배터리는 두뇌나 길 찾기 때문이다 */
+const MAIN={bump:"data",spin:"data",basket:"detect",missed:"detect",offline:"brain",loop:"explore"};
+function end(run,h){
+  stop();G.pips(0);G.right("");
+  if(run.end=="win"){G.color("#ffe07a");const m=G.show({q:"미션 성공!",big:1,art:svg(560,400,`${shadow(280,368,220)}${PUT(190,364,1.05,bot("joy",design.brain,5),"nod")}<g transform="translate(300 134)"><g class="hop">${sangenie("cheer")}</g></g>`),act:`<button class="b">다시 하기</button><button class="b" id="sh">결과 공유하기</button><a class="b k" href="시안-알아보기.html#ondevice">온디바이스 AI 알아보기</a>`});
+    $("button.b",m).onclick=()=>{design={};before={};tries=0;title()};$("#sh",m).onclick=()=>share({game:"잃어버린 사과 찾기",title:"미션 성공!",tries,color:"#ffe07a",art:`${shadow(280,368,220)}<g transform="translate(180 364) scale(1.05)">${bot("joy",design.brain,5)}</g><g transform="translate(300 134)">${sangenie("cheer")}</g>`});return}
+  const all=causes(run,design,h.things),main=MAIN[run.end]??(design.brain=="raw"?"brain":"explore"),why=all.find(c=>c.id==main)??all[0],i=ids.indexOf(why.id);G.color("#ffc2ab");
+  const m=G.show({q:FAIL[run.end],sub:WHY[design[why.id]],art:svg(560,400,`${shadow(170,366,104)}${PUT(170,364,1,bot("sad",design.brain))}<g class="pop"><rect x="318" y="96" width="222" height="164" rx="40" fill="#fff"/><g transform="translate(339 109) scale(1.5)">${STEP[why.id].cards.find(c=>c[0]==design[why.id])[2]}</g></g>`),act:`<button class="b k">다시 고르기</button>`});
+  $(".act button",m).onclick=()=>{before[why.id]=design[why.id];fix=why.id;choose(i)}
+}
+title();
+}</script></body></html>

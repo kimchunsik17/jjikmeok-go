@@ -1,0 +1,2 @@
+// 뽑아 둔 등장인물 그림: [너비, 키, 몸 가운데]. art-source/characters/cut.py가 써 넣는다.
+const CHARS={"sangenie-base": [133.5, 218.0, 66.6], "sangenie-cheer": [173.7, 218.0, 86.7], "sangenie-oops": [133.1, 217.8, 66.6], "boss-base": [133.5, 218.0, 66.6], "boss-cheer": [173.9, 218.0, 87.0], "thief-base": [133.1, 222.3, 66.6], "thief-cheer": [173.7, 222.8, 86.7], "thief-oops": [133.1, 223.0, 66.6], "guest-base": [133.5, 218.0, 66.6], "guest-cheer": [173.7, 217.8, 86.9], "guest-oops": [133.1, 218.0, 66.6], "sangenie-think": [133.1, 217.8, 66.6]};

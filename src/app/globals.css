@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Wanted Sans Variable", system-ui, sans-serif;
+  --color-paper: #f4f6fa;
+  --color-ink: #1c1b3a;
+  --color-soft: #55546f;
+  --color-line: #d5d9e5;
+  --color-sun: #ffcf33;
+  --color-sun-deep: #d9a400;
+  --color-coral: #ff8f6b;
+  --color-sky: #9ccbff;
+  --color-mint: #8fe0c0;
+  --color-good: #0b6b50;
+  --color-half: #7a5000;
+  --color-bad: #b3263f;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid #3454d1;
+  outline-offset: 3px;
+}
+
+/* 단계 전환 때 스크립트가 초점을 옮기는 제목에는 테두리를 그리지 않는다 */
+h1[tabindex="-1"]:focus,
+h2[tabindex="-1"]:focus {
+  outline: none;
+}
+
+@keyframes bob {
+  50% { transform: translateY(-5px); }
+}
+@keyframes shake {
+  25% { transform: translateX(-6px) rotate(-3deg); }
+  75% { transform: translateX(6px) rotate(3deg); }
+}
+@keyframes pop {
+  from { transform: scale(0.8); opacity: 0; }
+}
+.typing-dot { animation: bob 0.9s ease-in-out infinite; }
+@keyframes load { from { width: 0; } to { width: 100%; } }
+.anim-load { animation: load 1.5s steps(10) both; }
+@keyframes enter { from { transform: translateY(18px); opacity: 0; } }
+.anim-enter { animation: enter 0.25s ease-out backwards; }
+.anim-bob { animation: bob 2.4s ease-in-out infinite; }
+.anim-shake { animation: shake 0.18s linear 3; }
+.anim-pop { animation: pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes flow {
+  to { stroke-dashoffset: -28; }
+}
+.wire-flow {
+  stroke-dasharray: 8 20;
+  stroke-linecap: round;
+  animation: flow 0.9s linear infinite;
+}

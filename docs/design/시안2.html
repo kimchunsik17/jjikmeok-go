@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>찍먹go 첫 화면 시안 2</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.0/dist/galmuri.css">
+<style>
+:root{--ink:#1c1b3a;--soft:#62617a;--line:#e6e7ee;--sun:#ffcf33;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font:17px/1.6 "Pretendard Variable",Pretendard,system-ui,sans-serif;word-break:keep-all}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid #3454d1;outline-offset:4px;border-radius:6px}
+header{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:1160px;margin:auto;margin-block:0;padding:20px 24px}
+.logo{font:700 24px/1.4 Galmuri11,"Pretendard Variable",sans-serif}
+nav{display:flex;gap:32px;font-weight:600;font-size:16px}
+nav a{padding:10px 0}nav a:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:clamp(28px,7vh,80px) 24px 0}
+h1{font-size:clamp(38px,5vw,64px);line-height:1.2;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+.sub{margin-top:16px;font-size:clamp(17px,1.5vw,20px);color:var(--soft)}
+.do{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 28px;margin-top:32px}
+.go{padding:16px 32px;border-radius:14px;background:var(--sun);font-weight:700;font-size:19px;transition:background .15s}
+.go:hover{background:#ffda5c}
+.more{padding:12px 4px;font-weight:600;font-size:17px;text-decoration:underline;text-decoration-color:#c9cad6;text-underline-offset:6px}
+.more:hover{text-decoration-color:var(--ink)}
+canvas{display:block;width:288px;height:288px;margin:24px 0 -12px;image-rendering:pixelated}
+footer{border-top:1px solid var(--line);padding:18px 24px 22px;text-align:center;font-size:14px;color:var(--soft)}
+@media(max-width:640px){header{flex-direction:column;align-items:flex-start;gap:2px;padding:14px 20px 0}nav{gap:18px;font-size:14px}main{padding-top:52px}.do{flex-direction:column}}
+</style></head><body>
+<header><a class="logo" href="#">찍먹go</a><nav aria-label="주 메뉴"><a href="#">PBL 추천받기</a><a href="#">PBL 알아보기</a><a href="#">PBL 체험해보기</a></nav></header>
+<main><div><h1>부트캠프, 10분만 찍어 먹어 봐요</h1>
+<p class="sub">내 전공과 관심에 맞는 PBL을 찾아 드려요.</p>
+<div class="do"><a class="go" href="#">PBL 추천받기</a><a class="more" href="#">게임으로 먼저 체험하기</a></div></div>
+<canvas width="96" height="96" role="img" aria-label="산지니"></canvas></main>
+<footer>체험용 시안이며 공식 안내가 아니에요. 산지니는 부산대학교 공식 마스코트예요.</footer>
+<script>{
+const c=document.querySelector("canvas"),x=c.getContext("2d"),im=new Image();let t=0;
+// 0번은 기본, 2번은 눈 감은 장면
+function draw(){const q=t%46,f=q==41?2:0,b=t++%18>9?1:0;x.clearRect(0,0,96,96);x.drawImage(im,f*96,70,96,26,0,70,96,26);x.drawImage(im,f*96,0,96,70,0,b,96,70)}
+im.onload=()=>{draw();if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(draw,110)};
+im.src="data:image/png;base64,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5DHOiC/77l5RUFNmJfLPP//885+m/+kAAADRituQUlwUu00LpfPvt/LvmPzW8R+THjAAAG24AOcjjfzr7nu1qiZfdr9jaUP0yT///PPP/3j8T49Lftnss62dF5V/d1mZbZmJyD///PPPfzr+a1+IY/f776bmzl/dzz8eKnu/1z53P/sxVm5H/PrCmcrk3/3sx9JjjPXY7378VVNWo+Gff/755z9N/6e+FGX+R82dv7qfX4osY+X2OyeuhCL52VJkvY6nyUvB8c8///zzn4b/qVQqpqwSMgatjO50Q5n8Nj6Hk3/++eef/zT8z6Q2RpCvhG6BK7cHK6cs3dCm6f78888///yn638qxUgoovqHKPcag3DK888/+OdfD7hA2EkrQsTJP//gn/8UmUo9EoqKF90WefLPP/jnXw+4hqdXVF1x4J9/8M9/K3rA+Uio5z1bNewH/vkH//zrAb9h7f4Ph/9evHPu1PYF//yDf/4bfwEuili6BVZRkYt3RKb8888///yn4z/ZHvD8pfncO69Pdf+2wz///PPPfzRzDDiLfP79r18OvE9nu3OYTihaQmzt/g895Bfz7nuvWxmJ8s8///zzP17/Y30ecLf8TETR65NQVvYwJ0DT4J9//vnnP9rzPOAiQfnKyIvpbHeGipTyFZ2XXmUFTzr8888///xHu8aA333v9ZvB9nMjpx4iN5ieDbav3e/0TUV0l9vWE59//vnnn/+WXYDzwo5GLeeOvF68c27gHH13uWv3i8uMODdUuU2Df/7555//8fqfSn06+qjTxasuL1p6OwD//PPPP/8AAAAAAAAAAAAAAJTzP8vC+45CJr2YAAAAAElFTkSuQmCC";
+}</script></body></html>

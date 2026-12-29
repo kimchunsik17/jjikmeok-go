@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+.claude/settings.local.json
+
+# 그림 원본과 공고 문서는 올리지 않는다
+art-source/
+*.pdf
+*.hwp
+*.hwpx
