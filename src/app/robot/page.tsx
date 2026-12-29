@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { RobotGame } from "@/components/robot/RobotGame";
+import { GameHost } from "@/components/games/GameHost";
 
-export const metadata: Metadata = { title: "찍먹go: 사과 찾는 로봇" };
+export const metadata: Metadata = { title: "찍먹go: 잃어버린 사과 찾기" };
 
 export default function Page() {
-  return <RobotGame />;
+  return <GameHost id="robot" color="#d9cffa" />;
 }

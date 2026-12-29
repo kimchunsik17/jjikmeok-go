@@ -28,7 +28,7 @@ export default function Page() {
           ))}
         </ul>
       </main>
-      <SiteFooter>게임의 답변과 점수는 예시예요. 이야기 속 회사와 가게는 가상이에요. 산지니는 부산대학교 공식 마스코트이고, 도트 그림으로 바꿔 그렸어요.</SiteFooter>
+      <SiteFooter>게임의 답변과 점수는 예시예요. 이야기 속 회사와 가게는 가상이에요. 산지니는 부산대학교의 캐릭터이고, 게임 속 그림은 AI로 새로 그렸어요.</SiteFooter>
       <Reveal />
     </div>
   );

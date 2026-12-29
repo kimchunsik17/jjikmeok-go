@@ -1,4 +1,4 @@
-import { APPLES, BATTERY, DESIGN_STEPS, FIXED, H, ITEMS, KEEP_CLEAR, roomAt, SPOTS, W, type Design, type ItemId, type Kind, type Layout } from "@/data/robot";
+import { APPLES, BATTERY, STEPS, FIXED, H, ITEMS, KEEP_CLEAR, roomAt, SPOTS, W, type Design, type ItemId, type Kind, type Layout } from "@/data/robot";
 
 export interface Thing { kind: "apple" | "ball" | "tomato"; x: number; y: number }
 export interface House { cells: (Kind | null)[]; things: Thing[] }
@@ -268,9 +268,9 @@ export function simulate(house: House, design: Design): Run {
 
 /** 알맞지 않은 설계와 그 이유 */
 export const flaws = (design: Design) =>
-  DESIGN_STEPS.flatMap((s) => {
-    const why = s.options.find((o) => o.value === design[s.id])?.why;
-    return why ? [{ id: s.id, title: s.title, why }] : [];
+  STEPS.flatMap((s) => {
+    const why = s.cards.find((c) => c.v === design[s.id])?.why;
+    return why ? [{ id: s.id, why }] : [];
   });
 
 /** 이번 주행에서 실제로 문제가 된 설계만 고른다. 아직 겪지 않은 문제는 말하지 않는다. */

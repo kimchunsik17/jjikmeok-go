@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { RepairGame } from "@/components/repair/RepairGame";
+import { GameHost } from "@/components/games/GameHost";
 
 export const metadata: Metadata = { title: "찍먹go: RAG 수리소" };
 
 export default function Page() {
-  return <RepairGame />;
+  return <GameHost id="repair" color="#b4ecd6" />;
 }

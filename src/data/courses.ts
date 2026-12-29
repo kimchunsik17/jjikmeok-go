@@ -187,7 +187,7 @@ export const COURSES: Course[] = [
       { name: "모델 최적화", meaning: "AI를 더 작고 빠르게 다듬는 일" },
       { name: "Jetson Orin Nano", meaning: "AI 계산을 할 수 있는 NVIDIA의 작은 컴퓨터" },
     ],
-    game: { href: "/robot", name: "사과 찾는 로봇" },
+    game: { href: "/robot", name: "잃어버린 사과 찾기" },
     source: "https://swcss.pusan.ac.kr/bootcamp/14",
   },
 ];

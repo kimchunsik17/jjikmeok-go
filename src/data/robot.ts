@@ -1,64 +1,69 @@
 /**
- * 온디바이스 AI 게임 "사과 찾는 로봇"의 집과 설계 항목.
+ * 온디바이스 AI 게임 "잃어버린 사과 찾기"의 집과 설계 항목.
  * 설계 항목은 공개된 Jetson 예제에서 가져와 단순하게 바꿨다.
  * - 충돌 회피(free/blocked 사진, TensorRT 최적화): https://tokk-nv.github.io/jetbot/master/examples/collision_avoidance.html
  * - 물체 따라가기(물체 인식 + 충돌 회피): https://tokk-nv.github.io/jetbot/master/examples/object_following.html
  * - 카메라로 위치 알기(Isaac ROS Visual SLAM, Orin Nano): https://nvidia-ai-iot.github.io/jetson_isaac_ros_visual_slam_tutorial
  * 확신 기준, 바구니, 배터리, 벽 따라가기, 서버 방식은 게임을 위해 더한 규칙이다.
  */
-import { boss, me } from "./story";
+import type { Step, Words } from "@/lib/play";
 
 export type DesignId = "data" | "detect" | "brain" | "explore";
 export type Design = Record<DesignId, string>;
 
-export interface DesignStep {
-  id: DesignId;
-  part: string;
-  title: string;
-  question: string;
-  hint: string;
-  options: { value: string; label: string; meaning: string; /** 이 설계로 실패했을 때의 이유. 없으면 알맞은 설계 */ why?: string }[];
-}
+/** 누르면 풀이가 나오는 말. 문장 안에서는 {이름}으로 적는다 */
+export const WORDS: Words = {
+  rate: ["인식률", "AI가 “이건 사과야” 하고 확신하는 정도예요. 100%에 가까울수록 확신해요."],
+  limit: ["임계값", "이 숫자를 넘어야 사과로 인정해요. 영어로는 threshold예요."],
+  device: ["온디바이스 AI", "인터넷 서버에 묻지 않고, 로봇이나 휴대폰 같은 기기 안에서 바로 돌아가는 AI예요."],
+  path: ["길 찾기 알고리즘", "어디로, 어떤 순서로 갈지 정해 둔 규칙이에요."],
+};
 
-export const DESIGN_STEPS: DesignStep[] = [
+/** 로봇을 꾸미는 네 단계. why가 없는 카드가 알맞은 설계다 */
+export const STEPS: Step<DesignId>[] = [
   {
-    id: "data", part: "충돌 회피", title: "부딪히지 않기",
-    question: "어떤 사진으로 길을 가르칠까요?",
-    hint: "갈 수 있는 곳과 없는 곳을 비교해야 구별할 수 있어요.",
-    options: [
-      { value: "free", label: "뻥 뚫린 길 사진만", meaning: "지나갈 수 있는 곳만 보여 줘요", why: "막힌 곳을 본 적이 없어서 가구도 길인 줄 알고 부딪혔어요." },
-      { value: "both", label: "뚫린 길과 막힌 곳 둘 다", meaning: "두 가지를 골고루 보여 줘요" },
-      { value: "blocked", label: "막힌 곳 사진만", meaning: "부딪히는 곳만 보여 줘요", why: "막힌 곳만 배워서 어디를 봐도 막혔다고 생각하고 제자리에서 돌았어요." },
+    id: "data",
+    q: "어떤 경우에 길을 저장할까요?",
+    hint: "필요 없어 보이는 정보도 때론 필요할 수도 있어요.",
+    cards: [
+      { v: "free", name: "빈 길만", why: "막힌 곳을 본 적이 없어서 가구도 길인 줄 알고 부딪혔어요." },
+      { v: "blocked", name: "막힌 곳만", why: "막힌 곳만 배워서 어디를 봐도 막혔다고 생각하고 제자리에서 돌았어요." },
+      { v: "both", name: "둘 다" },
     ],
   },
   {
-    id: "detect", part: "물체 인식", title: "사과 알아보기",
-    question: "얼마나 확신할 때 사과라고 할까요?",
-    hint: "너무 낮으면 비슷한 것도 담고, 너무 높으면 진짜도 지나쳐요. 침실은 어두워요.",
-    options: [
-      { value: "low", label: "30%만 넘으면", meaning: "조금만 비슷해도 담아요", why: "확신이 30%만 넘어도 담아서 빨간 공과 토마토까지 바구니에 넣었어요." },
-      { value: "high", label: "90%가 넘어야", meaning: "아주 확실할 때만 담아요", why: "어두운 침실에서는 확신이 90%까지 오르지 않아서 사과를 보고도 지나쳤어요." },
-      { value: "mid", label: "60%가 넘으면", meaning: "꽤 비슷하면 담아요" },
+    id: "detect",
+    q: "{limit}을 얼마로 잡아야 할까요?",
+    hint: "너무 낮으면 사과가 아닌 것도 사과라고 생각하고, 너무 높으면 진짜도 가짜로 생각해요. 침실의 사과는 어두워서 판단하기 어려울 수 있어요.",
+    cards: [
+      { v: "low", name: "30%만 넘으면", why: "조금만 닮아도 통과시켜서 빨간 공과 토마토도 사과라고 생각했어요." },
+      { v: "mid", name: "60%가 넘으면" },
+      { v: "high", name: "90%가 넘어야", why: "어두운 침실에서는 90%를 넘지 못해서 진짜 사과도 사과가 아니라고 생각했어요." },
     ],
   },
   {
-    id: "brain", part: "두뇌", title: "빠르게 생각하기",
-    question: "AI 계산은 어디서 어떻게 할까요?",
-    hint: "로봇 안에서, 가볍게 다듬어서 돌리면 빨라요.",
-    options: [
-      { value: "optimized", label: "로봇 안에서, TensorRT로 가볍게", meaning: "Jetson에 맞게 다듬은 AI를 써요" },
-      { value: "raw", label: "로봇 안에서, 원래 크기 그대로", meaning: "다듬지 않은 큰 AI를 써요", why: "큰 AI를 그대로 돌려서 한 걸음마다 오래 생각했고, 배터리가 먼저 떨어졌어요." },
-      { value: "server", label: "인터넷 서버로 보내서", meaning: "영상을 보내고 답을 기다려요", why: "침실에서 인터넷이 끊기자 로봇이 멈췄어요. 기기 안에서 계산하면 인터넷이 없어도 돼요." },
+    id: "brain",
+    q: "AI를 어디에 둘까요?",
+    sub: "먼저 알아 두기: {device}",
+    hint: "원본 모델은 너무 무겁고, 인터넷 연결은 딜레이가 커요.",
+    cards: [
+      { v: "optimized", name: "가벼운 모델을 로봇 안에 넣기" },
+      {
+        v: "raw",
+        name: "원래 모델 그대로 로봇 안에 넣기",
+        why: "큰 AI를 그대로 돌려서 한 번 움직일 때마다 너무 오랫동안 생각했고 배터리가 먼저 떨어졌어요.",
+      },
+      { v: "server", name: "인터넷 서버에 있는 모델 쓰기", why: "침실에서 인터넷이 끊기자 로봇이 멈췄어요." },
     ],
   },
   {
-    id: "explore", part: "길 찾기", title: "집 안 돌아다니기",
-    question: "어떻게 돌아다니게 할까요?",
-    hint: "어디를 가 봤는지 기억하면 빠뜨리는 곳이 없어요.",
-    options: [
-      { value: "wander", label: "가다가 막히면 왼쪽으로", meaning: "기억하지 않고 계속 움직여요", why: "가 본 곳을 기억하지 못해서 같은 길만 돌았어요." },
-      { value: "wall", label: "왼쪽 벽을 따라서", meaning: "벽에 붙어 한 바퀴 돌아요", why: "벽만 따라다니느라 먼 길로 돌았고, 벽에서 먼 사과는 지나쳤어요." },
-      { value: "map", label: "지도를 그리며 안 가 본 곳부터", meaning: "카메라로 내 위치를 알아내요" },
+    id: "explore",
+    q: "집 안을 탐색할 땐 어떤 방식이 좋을까요?",
+    hint: "어디를 가 봤는지 기록하면 빠뜨리는 곳이 없어요.",
+    cards: [
+      { v: "wall", name: "왼쪽 벽을 짚으면서", why: "벽만 따라다니느라 먼 길로 돌았고 벽에서 먼 사과는 지나쳐버렸어요." },
+      { v: "wander", name: "만나는 벽마다 짚어가며", why: "가 본 곳을 기억하지 못해서 같은 길만 돌았어요." },
+      { v: "map", name: "가는 길마다 지도를 그리면서" },
     ],
   },
 ];
@@ -82,7 +87,17 @@ export const FIXED: { kind: Kind; x: number; y: number; w: number; h: number }[]
   { kind: "bed", x: 12, y: 6, w: 2, h: 2 },
 ];
 /** 충전기 앞 출발 자리와 문 앞은 비워 둔다 */
-export const KEEP_CLEAR = [[0, 0], [1, 0], [0, 1], [7, 2], [8, 2], [9, 2], [7, 7], [8, 7], [9, 7]];
+export const KEEP_CLEAR = [
+  [0, 0],
+  [1, 0],
+  [0, 1],
+  [7, 2],
+  [8, 2],
+  [9, 2],
+  [7, 7],
+  [8, 7],
+  [9, 7],
+];
 
 export type ItemId = "sofa" | "table" | "shelf" | "plant";
 export type Layout = Record<ItemId, { x: number; y: number }>;
@@ -107,21 +122,31 @@ export const SPOTS: { kind: "apple" | "ball" | "tomato"; x: number; y: number }[
 export const APPLES = SPOTS.filter((s) => s.kind === "apple").length;
 export const BATTERY = 150;
 
-/* ---------- 이야기와 결과 문구 ---------- */
+/* ---------- 결과와 로봇의 말 ---------- */
 
-export const INTRO = [
-  me("cheer", "이번에는 로봇 개발자가 됐어요!"),
-  boss("큰일이네. 사과 다섯 개가 집 안 곳곳으로 굴러가 버렸어. 로봇을 만들어 찾아 주게."),
-  boss("두뇌는 Jetson Orin Nano를 쓰게. 작은 컴퓨터지만 AI를 로봇 안에서 바로 돌릴 수 있지."),
-  me("idea", "스스로 길을 찾고 사과를 알아보는 로봇! 제가 설계할게요."),
-];
-export const END_TEXT = {
-  win: "로봇이 집 안의 사과를 모두 찾아왔어요!",
-  battery: "사과를 다 찾기 전에 배터리가 떨어졌어요.",
-  bump: "가구에 세 번 부딪혀서 멈췄어요.",
-  spin: "로봇이 제자리에서 빙글빙글 돌기만 했어요.",
-  offline: "침실에서 인터넷이 끊겨 로봇이 멈췄어요.",
-  basket: "사과가 아닌 것까지 담아서 바구니가 꽉 찼어요.",
-  loop: "로봇이 같은 길만 계속 돌았어요.",
-  missed: "집을 다 돌았는데 사과를 지나쳤어요.",
+/** 멈춘 까닭 */
+export const FAIL_TEXT = {
+  battery: "배터리가 다 됐어요",
+  bump: "쿵! 부딪혀서 멈췄어요",
+  spin: "빙글빙글 돌기만 했어요",
+  offline: "침실에서 멈췄어요",
+  basket: "바구니가 꽉 찼어요",
+  loop: "같은 길만 돌았어요",
+  missed: "사과를 지나쳤어요",
 };
+/** 달리는 동안 로봇이 하는 말. 앞은 규칙 코드가 내는 말의 앞부분이다 */
+export const ROBOT_SAYS: [string, string][] = [
+  ["출발", "시스템 정상. 출발!"],
+  ["지도에 없는", "맵 데이터에 없는 지역 추가 중.."],
+  ["왼쪽 벽", "왼쪽 벽 감지. 벽 따라 이동 중.."],
+  ["앞으로", "전방 이상 없음. 직진 중.."],
+  ["앞이 막", "전방 장애물 감지. 방향 전환 중.."],
+  ["사과를 찾", "사과 신호 포착! 접근 중.."],
+  ["사과를 담", "사과 확보. 바구니에 저장 완료!"],
+  ["쿵", "쿵! 충돌 감지. 삐빅.."],
+  ["여기도", "여기도 막힘.. 저기도 막힘.. 계산 불가.."],
+  ["어?", "어? 방금 지나온 곳과 같은 장소.."],
+  ["인터넷", "인터넷 오류… 서버의 응답 대기 중.."],
+  ["지도를 다", "지도 완성. 그런데 사과가 부족함.."],
+  ["배터리", "배터리 0%.. 절전 모드.."],
+];

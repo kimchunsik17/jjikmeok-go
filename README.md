@@ -45,7 +45,7 @@ npm run build      # 배포용 빌드
 
 ```text
 src/app         화면 주소
-src/components  화면 부품
+src/components  화면 부품 (게임은 src/components/games)
 src/data        과정, 과목, 게임 자료
 src/lib         추천, 성적표 읽기, 게임 규칙
 tests           규칙 테스트
@@ -56,5 +56,6 @@ docs/design     디자인 시안
 
 - 추천 점수, 가상 학생, 수강생 작품은 예시입니다. 게임 속 대화도 미리 적어 둔 것으로, 실제 AI 모델을 부르지 않습니다.
 - 과정 정보는 바뀔 수 있으니 신청 전에 공식 공고를 확인해 주세요.
+- 게임 속 캐릭터 그림은 AI로 만들었습니다.
 - 산지니는 부산대학교의 캐릭터이며 권리는 부산대학교에 있습니다. 이 저장소의 산지니 그림을 따로 가져다 쓰지 마세요.
 - `public/pdf-cmaps`는 PDF.js에 들어 있는 파일이며, 같은 폴더의 `LICENSE`를 따릅니다.

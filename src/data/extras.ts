@@ -82,5 +82,5 @@ export const GAMES: { href: string; name: string; course: string; text: string; 
   { href: "/sprint", name: "신입 개발자 산지니", course: "AI 스프린트", text: "말로 시켜서 게임을 완성해요", art: "sprint", color: "#ffc2ab" },
   { href: "/cloud", name: "웹 개발자 산지니", course: "클라우드 AI · 생성형 AI", text: "빵집 사이트와 빵 비법을 지켜요", art: "cloud", color: "#bcdcff" },
   { href: "/repair", name: "RAG 수리소", course: "NVIDIA 딥러닝", text: "엉뚱한 답을 하는 챗봇을 고쳐요", art: "genai", color: "#b4ecd6" },
-  { href: "/robot", name: "사과 찾는 로봇", course: "온디바이스 AI", text: "로봇을 꾸며서 사과를 찾아요", art: "ondevice", color: "#d9cffa" },
+  { href: "/robot", name: "잃어버린 사과 찾기", course: "온디바이스 AI", text: "로봇을 꾸며서 사과를 찾아요", art: "ondevice", color: "#d9cffa" },
 ];
