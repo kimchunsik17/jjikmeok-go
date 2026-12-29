@@ -8,8 +8,8 @@ export default function Page() {
   return (
     <div className="site match">
       <SiteHeader current="match" />
-      <Match />
-      <SiteFooter>추천 이유와 점수는 예시예요. 과정은 2026학년도 공고 기준이며 모집이 끝났어요.</SiteFooter>
+      <Match ai={!!process.env.GEMINI_API_KEY} />
+      <SiteFooter>추천 기준은 찍먹go가 정한 예시예요. 과정은 2026학년도 공고 기준이며 모집이 끝났어요.</SiteFooter>
     </div>
   );
 }

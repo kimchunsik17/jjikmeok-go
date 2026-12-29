@@ -5,10 +5,11 @@ import { Schedule } from "../pbl/Schedule";
 import { COURSE_ART } from "../site/art";
 import { Reveal } from "../site/Reveal";
 import { CourseSvg } from "../site/Svg";
+import { Reasons } from "./Reasons";
 
 const GRADE = { good: "◎ 잘 맞아요", try: "○ 해볼 만해요", prepare: "△ 준비하고 도전해요" };
 
-export function Result({ me, list, onBack, onNew }: { me: Profile; list: Match[]; onBack: () => void; onNew: () => void }) {
+export function Result({ me, list, ai, onBack, onNew }: { me: Profile; list: Match[]; ai: boolean; onBack: () => void; onNew: () => void }) {
   const [top, ...rest] = list;
   const field = FIELDS.find((f) => f.id === me.field)!;
   const id = top.course.id;
@@ -32,10 +33,7 @@ export function Result({ me, list, onBack, onNew }: { me: Profile; list: Match[]
         </div>
       </section>
       <div className="w why">
-        <section className="rv">
-          <h2>추천한 이유 <small>(AI 생성 예시)</small></h2>
-          <ul>{(top.reasons.length ? top.reasons : ["지금 지원할 수 있는 과정 중 고르신 내용과 가장 가까워요."]).map((r) => <li key={r}><b aria-hidden="true">✓</b>{r}</li>)}</ul>
-        </section>
+        <Reasons me={me} top={top} ai={ai} />
         <section className="rv" style={{ "--n": 1 } as React.CSSProperties}>
           <h2>미리 챙길 것</h2>
           <ul>{(top.prepare.length ? top.prepare : ["지금 바로 시작해도 괜찮아요."]).map((p) => <li key={p}><b aria-hidden="true">→</b>{p}</li>)}</ul>
@@ -59,7 +57,7 @@ export function Result({ me, list, onBack, onNew }: { me: Profile; list: Match[]
         </ul>
         <details>
           <summary>어떻게 골랐나요?</summary>
-          <p>먼저 학과와 학년으로 지원할 수 있는 과정을 찾고, 만들고 싶은 것, 들은 과목, 경험, 얻고 싶은 것을 함께 보고 순서를 정해요. 목록에 없는 과목은 이름이 가장 비슷한 과목으로 바꿔서 봐요. 비교에는 코사인 유사도(두 이름이 얼마나 닮았는지 재는 계산)를 써요. 지금은 시안이라 정해 둔 규칙으로 고르고 이유도 미리 써 둔 문장이에요.</p>
+          <p>먼저 학과와 학년으로 지원할 수 있는 과정을 찾고, 만들고 싶은 것, 들은 과목, 경험, 얻고 싶은 것을 함께 보고 순서를 정해요. 목록에 없는 과목은 이름이 가장 비슷한 과목으로 바꿔서 봐요. 비교에는 코사인 유사도(두 이름이 얼마나 닮았는지 재는 계산)를 써요. 과정은 정해 둔 규칙으로 골라요. AI는 과정을 고르지 않고, 물어보면 공고와 내 답을 읽고 이유만 써요.</p>
         </details>
         <div className="ag">
           <button type="button" className="b" onClick={onBack}>답 고치기</button>

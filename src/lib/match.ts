@@ -28,6 +28,9 @@ export const topicsOf = (field: FieldId, wishes: string[]) => TOPICS[field].filt
 export const skillsOf = (course: string) => knowCourse(course).skills;
 export const fieldOf = (major: string) => FIELDS.find((f) => f.words.test(major))?.id;
 
+/** 장학금 대상인지. 공고의 학과·학년 조건이다. */
+export const canGetMoney = (me: Profile, id: string) => me.year >= 3 && (id !== "sprint" || me.field === "cs" || me.field === "industrial");
+
 export interface Match {
   course: Course;
   /** open: 지금 지원 대상, later: 학년이 되면 가능, season: 방학이 안 맞음, closed: 학과가 다름 */
@@ -55,7 +58,6 @@ export function match(me: Profile): Match[] {
     ...understand(me.text),
   ];
   const goals = GOALS.filter((g) => me.goals.includes(g.id));
-  const money = (id: string) => me.year >= 3 && (id !== "sprint" || me.field === "cs" || me.field === "industrial");
 
   const all = COURSES.map((course): Match => {
     const need = NEEDS[course.id];
@@ -64,7 +66,7 @@ export function match(me: Profile): Match[] {
     const missing = need.must.filter((s) => !has(s));
     const ready = (missing.length ? 0 : 0.6) + 0.4 * Math.min(1, helped.length / 2);
     const comfort = Math.max(0, 1 - Math.max(0, need.level - me.level) / 2);
-    const gains = goals.flatMap((g) => (g.why[course.id] && (g.id !== "money" || money(course.id)) ? [g.why[course.id]!] : []));
+    const gains = goals.flatMap((g) => (g.why[course.id] && (g.id !== "money" || canGetMoney(me, course.id)) ? [g.why[course.id]!] : []));
     const gain = goals.length ? gains.length / goals.length : 0.5;
     const score = 0.35 * fit + 0.3 * ready + 0.2 * comfort + 0.15 * gain;
 

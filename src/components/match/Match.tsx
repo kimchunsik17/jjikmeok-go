@@ -30,7 +30,8 @@ const TITLE: Record<Exclude<Step, "result">, [string, string?]> = {
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 const isCommon = (wish: string) => WISHES.some((w) => w.id === wish);
 
-export function Match() {
+/** ai: AI 키가 있어서 추천 이유를 물어볼 수 있는지 */
+export function Match({ ai }: { ai: boolean }) {
   const [step, setStep] = useState<Step>("source");
   const [me, setMe] = useState<Draft>(EMPTY);
   const [note, setNote] = useState("");
@@ -73,7 +74,7 @@ export function Match() {
     <>
       <main ref={main}>
         {step === "result" ? (
-          <Result me={me as Profile} list={list} onBack={back} onNew={() => { setMe(EMPTY); setMore(false); setStep("source"); }} />
+          <Result me={me as Profile} list={list} ai={ai} onBack={back} onNew={() => { setMe(EMPTY); setMore(false); setStep("source"); }} />
         ) : (
           <>
             <div className="w top">
